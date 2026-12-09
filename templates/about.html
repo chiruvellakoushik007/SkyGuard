@@ -1,0 +1,293 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+    <h1>🌦️ About SkyGuard</h1>
+    <p>Intelligent Weather-Station Sensor Anomaly Detection System</p>
+</div>
+
+<!-- PROJECT INTRODUCTION -->
+<div class="data-card">
+    <h2>Welcome to SkyGuard</h2>
+
+    <p>
+        SkyGuard is an intelligent weather monitoring system
+        designed to identify unusual readings from Automatic
+        Weather Station sensors using unsupervised machine learning.
+    </p>
+
+    <p>
+        The system analyzes temperature, atmospheric pressure
+        and humidity measurements to identify abnormal sensor
+        behavior and potential sensor faults.
+    </p>
+
+    <p>
+        SkyGuard uses Isolation Forest and Local Outlier Factor
+        (LOF) algorithms to detect unusual patterns in weather data.
+    </p>
+</div>
+
+<!-- PROJECT OVERVIEW -->
+<div class="data-card">
+    <h2>Project Overview</h2>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <span>Project Domain</span>
+            <h2>AI & ML</h2>
+            <small>Unsupervised Learning</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Algorithms</span>
+            <h2>02</h2>
+            <small>Isolation Forest & LOF</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Sensor Parameters</span>
+            <h2>03</h2>
+            <small>Temperature, Pressure, Humidity</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Application</span>
+            <h2>Flask</h2>
+            <small>Web-Based Monitoring</small>
+        </div>
+
+    </div>
+</div>
+
+<!-- PROBLEM STATEMENT -->
+<div class="data-card">
+    <h2>Problem Statement</h2>
+
+    <p>
+        Automatic Weather Stations continuously collect
+        environmental measurements. However, faulty sensors
+        and unusual readings may go unnoticed when monitoring
+        large amounts of data manually.
+    </p>
+
+    <p>
+        Delayed identification of abnormal readings can affect
+        the reliability of weather information.
+    </p>
+
+    <p>
+        Therefore, an automated anomaly detection system is
+        required to identify unusual sensor observations
+        efficiently.
+    </p>
+</div>
+
+<!-- PROJECT OBJECTIVES -->
+<div class="data-card">
+    <h2>Project Objectives</h2>
+
+    <div class="explanation-grid">
+
+        <div>
+            <h3>🎯 Automated Monitoring</h3>
+            <p>
+                Monitor weather station sensor measurements
+                automatically.
+            </p>
+        </div>
+
+        <div>
+            <h3>🔍 Anomaly Detection</h3>
+            <p>
+                Identify unusual temperature, pressure and
+                humidity readings.
+            </p>
+        </div>
+
+        <div>
+            <h3>🤖 Machine Learning</h3>
+            <p>
+                Apply unsupervised learning algorithms to
+                detect abnormal patterns.
+            </p>
+        </div>
+
+        <div>
+            <h3>📊 Performance Evaluation</h3>
+            <p>
+                Evaluate and compare anomaly detection
+                algorithms using performance metrics.
+            </p>
+        </div>
+
+    </div>
+</div>
+
+<!-- PROPOSED SYSTEM -->
+<div class="data-card">
+    <h2>Proposed System</h2>
+
+    <p>
+        SkyGuard implements an automated machine learning
+        workflow to process weather sensor data and detect
+        abnormal observations.
+    </p>
+
+    <div class="algorithm-grid">
+
+        <div class="algorithm-card">
+            <h3>🌲 Isolation Forest</h3>
+            <p>
+                Uses random partitioning to isolate unusual
+                observations. Anomalies generally require
+                fewer splits to become isolated.
+            </p>
+            <span class="algorithm-tag">Tree-Based Detection</span>
+        </div>
+
+        <div class="algorithm-card">
+            <h3>📍 Local Outlier Factor</h3>
+            <p>
+                Identifies unusual observations by comparing
+                the local density of a data point with
+                neighboring observations.
+            </p>
+            <span class="algorithm-tag">Density-Based Detection</span>
+        </div>
+
+    </div>
+</div>
+
+<!-- PROJECT WORKFLOW -->
+<div class="data-card">
+    <h2>System Workflow</h2>
+
+    <div class="explanation-grid">
+
+        <div>
+            <h3>01. Data Collection</h3>
+            <p>
+                Collect weather station sensor readings
+                from the dataset.
+            </p>
+        </div>
+
+        <div>
+            <h3>02. Data Preprocessing</h3>
+            <p>
+                Clean the dataset and prepare temperature,
+                pressure and humidity features.
+            </p>
+        </div>
+
+        <div>
+            <h3>03. Feature Scaling</h3>
+            <p>
+                Scale sensor measurements before applying
+                machine learning algorithms.
+            </p>
+        </div>
+
+        <div>
+            <h3>04. Model Training</h3>
+            <p>
+                Train Isolation Forest and Local Outlier
+                Factor models.
+            </p>
+        </div>
+
+        <div>
+            <h3>05. Anomaly Detection</h3>
+            <p>
+                Identify normal and unusual sensor
+                observations.
+            </p>
+        </div>
+
+        <div>
+            <h3>06. Evaluation & Visualization</h3>
+            <p>
+                Evaluate model performance and display
+                results through the Flask dashboard.
+            </p>
+        </div>
+
+    </div>
+</div>
+
+<!-- TECHNOLOGIES -->
+<div class="data-card">
+    <h2>Technologies Used</h2>
+
+    <div class="explanation-grid">
+
+        <div>
+            <h3>🐍 Python</h3>
+            <p>Core programming language.</p>
+        </div>
+
+        <div>
+            <h3>🌐 Flask</h3>
+            <p>Web application framework.</p>
+        </div>
+
+        <div>
+            <h3>📊 Pandas & NumPy</h3>
+            <p>Data processing and numerical operations.</p>
+        </div>
+
+        <div>
+            <h3>🤖 Scikit-learn</h3>
+            <p>Machine learning and anomaly detection.</p>
+        </div>
+
+        <div>
+            <h3>📈 Matplotlib & Seaborn</h3>
+            <p>Data visualization and model evaluation charts.</p>
+        </div>
+
+        <div>
+            <h3>💻 HTML, CSS & JavaScript</h3>
+            <p>Frontend interface and dashboard design.</p>
+        </div>
+
+    </div>
+</div>
+
+<!-- FUTURE ENHANCEMENTS -->
+<div class="data-card">
+    <h2>Future Enhancements</h2>
+
+    <ul>
+        <li>Real-time weather station sensor integration.</li>
+        <li>Automated alerts for detected sensor anomalies.</li>
+        <li>Advanced machine learning model improvements.</li>
+        <li>Historical sensor trend analysis.</li>
+        <li>Cloud-based deployment and monitoring.</li>
+    </ul>
+</div>
+
+<!-- PROJECT CONCLUSION -->
+<div class="data-card">
+    <h2>Project Conclusion</h2>
+
+    <p>
+        SkyGuard demonstrates how unsupervised machine learning
+        can help identify unusual weather sensor observations.
+        By combining Isolation Forest, Local Outlier Factor
+        and an interactive Flask dashboard, the system provides
+        an organized approach to weather sensor monitoring
+        and anomaly analysis.
+    </p>
+</div>
+
+<footer>
+    SkyGuard © 2026 | Weather-Station Sensor Anomaly Detection
+</footer>
+
+{% endblock %}

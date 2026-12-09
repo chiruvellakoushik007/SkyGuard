@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}SkyGuard | Weather Intelligence{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <a href="{{ url_for('dashboard') }}" class="brand">
+            <span class="brand-icon">☁</span>
+            <span class="brand-name">SkyGuard</span>
+        </a>
+
+        <div class="sidebar-label">MAIN MENU</div>
+
+        <nav class="side-nav">
+
+            <a href="{{ url_for('dashboard') }}"
+               class="nav-link {% if request.path == '/' %}active{% endif %}">
+                <span class="nav-icon">⌂</span>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="{{ url_for('sensor_data') }}"
+               class="nav-link {% if request.path == '/sensor-data' %}active{% endif %}">
+                <span class="nav-icon">◇</span>
+                <span>Sensor Data</span>
+            </a>
+
+            <a href="{{ url_for('anomaly_detection') }}"
+               class="nav-link {% if request.path == '/anomaly-detection' %}active{% endif %}">
+                <span class="nav-icon">⚠</span>
+                <span>Anomaly Detection</span>
+            </a>
+
+            <a href="{{ url_for('model_performance') }}"
+               class="nav-link {% if request.path == '/model-performance' %}active{% endif %}">
+                <span class="nav-icon">▥</span>
+                <span>Model Performance</span>
+            </a>
+
+            <a href="{{ url_for('about') }}"
+               class="nav-link {% if request.path == '/about' %}active{% endif %}">
+                <span class="nav-icon">ⓘ</span>
+                <span>About Project</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-footer-label">AI POWERED MONITORING</div>
+            <div>SkyGuard v1.0</div>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOP HEADER -->
+        <header class="topbar">
+
+            <div class="topbar-heading">
+                <div class="topbar-title">
+                    {% block page_heading %}Weather Intelligence Dashboard{% endblock %}
+                </div>
+
+                <p>
+                    {% block page_subtitle %}
+                    Monitor your weather station sensors and anomaly detection results
+                    {% endblock %}
+                </p>
+            </div>
+
+            <div class="system-status">
+                <span class="status-dot"></span>
+                System Online
+            </div>
+
+        </header>
+
+
+        <!-- PAGE CONTENT -->
+        <section class="page-content">
+
+            {% block content %}{% endblock %}
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="main-footer">
+            <span>© 2026 SkyGuard</span>
+            <span>Weather-Station Sensor Anomaly Detection System</span>
+        </footer>
+
+    </main>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

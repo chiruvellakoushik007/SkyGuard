@@ -1,0 +1,353 @@
+
+{% extends "base.html" %}
+
+{% block title %}Anomaly Detection | SkyGuard{% endblock %}
+{% block breadcrumb %}Anomaly Detection{% endblock %}
+{% block page_heading %}Sensor Anomaly Analysis{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+<div class="page-header anomaly-page-header">
+    <div>
+        <h1>⚠ Anomaly Detection</h1>
+        <p>
+            Identify unusual weather-station sensor observations
+            using unsupervised machine learning.
+        </p>
+    </div>
+
+    <span class="anomaly-live-tag">
+        <span class="status-dot"></span>
+        ANALYSIS ACTIVE
+    </span>
+</div>
+
+<!-- SUMMARY STATISTICS -->
+<div class="stats-grid anomaly-stats-grid">
+
+    <div class="stat-card">
+        <span class="stat-label">Evaluated Readings</span>
+        <div class="stat-value">
+            {{ "{:,}".format(total_records|default(0, true)|int) }}
+        </div>
+        <div class="stat-note">Records with prediction results</div>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Normal Readings</span>
+        <div class="stat-value">
+            {{ "{:,}".format(normal_count|default(0, true)|int) }}
+        </div>
+        <div class="stat-note">Classified as normal</div>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Anomalies Detected</span>
+        <div class="stat-value anomaly-number">
+            {{ "{:,}".format(anomaly_count|default(0, true)|int) }}
+        </div>
+        <div class="stat-note">Unusual sensor observations</div>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Anomaly Rate</span>
+        <div class="stat-value">
+            {{ "%.2f"|format(anomaly_percentage|default(0, true)|float) }}%
+        </div>
+        <div class="stat-note">Percentage of evaluated readings</div>
+    </div>
+
+</div>
+
+<!-- DETECTION CONFIGURATION -->
+<section class="card anomaly-section">
+
+    <div class="anomaly-section-heading">
+        <div class="section-icon">⚙</div>
+        <div>
+            <h2 class="card-title">Detection Configuration</h2>
+            <p class="card-subtitle">
+                Select an algorithm to inspect its anomaly predictions.
+            </p>
+        </div>
+    </div>
+
+    <form method="GET"
+          action="{{ url_for('anomaly_detection') }}"
+          class="algorithm-form">
+
+        <div class="algorithm-form-field">
+            <label for="algorithm">Select Detection Algorithm</label>
+
+            <select name="algorithm" id="algorithm" class="form-control">
+                <option value="Isolation_Forest"
+                    {% if algorithm == "Isolation_Forest" %}selected{% endif %}>
+                    Isolation Forest
+                </option>
+
+                <option value="LOF"
+                    {% if algorithm == "LOF" %}selected{% endif %}>
+                    Local Outlier Factor
+                </option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary apply-algorithm-btn">
+            Apply Algorithm
+            <span>→</span>
+        </button>
+
+    </form>
+
+    <div class="selected-algorithm">
+        <span class="selected-indicator"></span>
+        Currently selected:
+
+        <strong>
+            {{ "Isolation Forest" if algorithm == "Isolation_Forest"
+               else "Local Outlier Factor" }}
+        </strong>
+    </div>
+
+</section>
+
+<!-- ALGORITHM INFORMATION -->
+<section class="card anomaly-section">
+
+    <div class="anomaly-section-heading">
+        <div class="section-icon">🧠</div>
+        <div>
+            <h2 class="card-title">Detection Algorithms</h2>
+            <p class="card-subtitle">
+                SkyGuard applies two unsupervised learning approaches
+                to identify unusual sensor observations.
+            </p>
+        </div>
+    </div>
+
+    <div class="content-grid anomaly-algorithm-grid">
+
+        <article class="algorithm-info">
+            <div class="algorithm-card-heading">
+                <span class="algorithm-emoji">🌲</span>
+                <h3>Isolation Forest</h3>
+            </div>
+
+            <p>
+                Isolation Forest identifies unusual observations
+                by randomly partitioning the dataset. Anomalies
+                are generally isolated using fewer partitioning steps.
+            </p>
+
+            <span class="badge badge-info">Tree-Based Detection</span>
+        </article>
+
+        <article class="algorithm-info">
+            <div class="algorithm-card-heading">
+                <span class="algorithm-emoji">📍</span>
+                <h3>Local Outlier Factor</h3>
+            </div>
+
+            <p>
+                LOF identifies unusual observations by comparing
+                the local density of each data point with the density
+                of its neighboring observations.
+            </p>
+
+            <span class="badge badge-info">Density-Based Detection</span>
+        </article>
+
+    </div>
+
+</section>
+
+<!-- DETECTED ANOMALY RECORDS -->
+<section class="card anomaly-section">
+
+    <div class="records-heading">
+
+        <div>
+            <h2 class="card-title">Detected Anomaly Records</h2>
+            <p class="card-subtitle">
+                Sensor observations classified as anomalous
+                by the selected algorithm.
+            </p>
+        </div>
+
+        <span class="badge badge-danger anomaly-count-badge">
+            {{ anomaly_count|default(0, true) }} Anomalies
+        </span>
+
+    </div>
+
+    <!-- SCALED VALUE NOTICE -->
+    <div class="notice-panel anomaly-notice">
+        <div class="notice-title">
+            <span>ⓘ</span>
+            Understanding Sensor Values
+        </div>
+
+        <p>
+            Values in this table may be scaled or transformed
+            measurements used during model prediction. They should
+            not be interpreted as original temperature, pressure
+            or humidity measurements.
+        </p>
+    </div>
+
+    <!-- RESULTS TABLE -->
+    <div class="table-container anomaly-table-container">
+
+        <table class="anomaly-table">
+
+            <thead>
+                <tr>
+                    {% for column in columns %}
+                    <th>
+                        {% if column == "Temperature (C)" %}
+                            Temperature
+                        {% elif column == "Pressure (millibars)" %}
+                            Pressure
+                        {% elif column == "Humidity" %}
+                            Humidity
+                        {% elif "Isolation_Forest_Prediction" in column %}
+                            Isolation Forest Prediction
+                        {% elif "Isolation_Forest_Status" in column %}
+                            Isolation Forest Status
+                        {% elif "LOF_Prediction" in column %}
+                            LOF Prediction
+                        {% elif "LOF_Status" in column %}
+                            LOF Status
+                        {% else %}
+                            {{ column|replace("_", " ") }}
+                        {% endif %}
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for record in records %}
+                <tr>
+
+                    {% for column in columns %}
+                    <td>
+
+                        {% if "Status" in column %}
+
+                            {% set status_value = record[column]|string|lower %}
+
+                            {% if "anomaly" in status_value
+                                  or "outlier" in status_value
+                                  or "fault" in status_value %}
+
+                                <span class="badge badge-danger">
+                                    <span class="status-symbol">●</span>
+                                    Anomaly
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge badge-success">
+                                    <span class="status-symbol">●</span>
+                                    Normal
+                                </span>
+
+                            {% endif %}
+
+                        {% else %}
+
+                            {{ record[column] }}
+
+                        {% endif %}
+
+                    </td>
+                    {% endfor %}
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="{{ columns|length if columns else 1 }}"
+                        class="empty-table-cell">
+
+                        <div class="empty-table-icon">📊</div>
+                        <strong>No anomaly records available.</strong>
+
+                        <p>
+                            No observations were classified as anomalies
+                            by the selected algorithm, or prediction
+                            results are unavailable.
+                        </p>
+
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="table-footer anomaly-table-footer">
+        <span>
+            Showing <strong>{{ records|length }}</strong> anomaly records
+        </span>
+        <span>Maximum display limit: 100</span>
+    </div>
+
+</section>
+
+<!-- RESULT INTERPRETATION -->
+<section class="card anomaly-section">
+
+    <div class="anomaly-section-heading">
+        <div class="section-icon">ⓘ</div>
+        <div>
+            <h2 class="card-title">Understanding Detection Results</h2>
+            <p class="card-subtitle">
+                Interpretation of anomaly detection classifications.
+            </p>
+        </div>
+    </div>
+
+    <div class="content-grid interpretation-grid">
+
+        <article class="interpretation-card normal-interpretation">
+
+            <span class="badge badge-success">● Normal</span>
+
+            <h3>Normal Observation</h3>
+
+            <p>
+                A sensor observation that the selected model
+                classifies as consistent with its learned
+                data distribution.
+            </p>
+
+        </article>
+
+        <article class="interpretation-card anomaly-interpretation">
+
+            <span class="badge badge-danger">● Anomaly</span>
+
+            <h3>Unusual Observation</h3>
+
+            <p>
+                A sensor observation that differs from expected
+                patterns and may indicate unusual environmental
+                conditions or possible sensor faults.
+            </p>
+
+        </article>
+
+    </div>
+
+</section>
+
+{% endblock %}

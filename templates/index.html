@@ -1,0 +1,598 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard | SkyGuard{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+{% block page_heading %}Weather Intelligence Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<section class="hero">
+    <div class="hero-content">
+        <div class="eyebrow">UNSUPERVISED MACHINE LEARNING</div>
+        <h1>Welcome to <span>SkyGuard</span></h1>
+        <p>
+            Intelligent weather sensor monitoring and anomaly detection
+            using Isolation Forest and Local Outlier Factor.
+        </p>
+    </div>
+    <div class="hero-weather" aria-hidden="true">🌧️</div>
+</section>
+
+<!-- DASHBOARD STATISTICS -->
+<section class="stat-grid">
+    <article class="stat-card">
+        <div class="stat-label">Total Readings</div>
+        <div class="stat-value" id="totalReadings">
+            {{ "{:,}".format(total_readings|default(0, true)|int) }}
+        </div>
+        <div class="stat-note">Processed sensor records</div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-label">Normal Readings</div>
+        <div class="stat-value" id="normalReadings">
+            {{ "{:,}".format(normal_readings|default(0, true)|int) }}
+        </div>
+        <div class="stat-note">Readings classified as normal</div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-label">Anomalies Detected</div>
+        <div class="stat-value" id="anomalyReadings">
+            {{ "{:,}".format(anomaly_count|default(0, true)|int) }}
+        </div>
+        <div class="stat-note">Unusual sensor observations</div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-label">Detection Algorithms</div>
+        <div class="stat-value">02</div>
+        <div class="stat-note">Isolation Forest &amp; LOF</div>
+    </article>
+</section>
+
+<!-- DATE FILTER -->
+<section class="section-block">
+    <div class="section-heading">
+        <div>
+            <h2>Sensor Data Date Filter</h2>
+            <p>Select a date range from your available dataset.</p>
+        </div>
+    </div>
+
+    <div class="chart-card">
+        <div class="date-filter">
+            <div class="date-field">
+                <label for="startDate">Start Date</label>
+                <input
+                    type="date"
+                    id="startDate"
+                    class="sensor-select"
+                    value="{{ available_start|default('', true) }}"
+                    min="{{ available_start|default('', true) }}"
+                    max="{{ available_end|default('', true) }}"
+                >
+            </div>
+
+            <div class="date-field">
+                <label for="endDate">End Date</label>
+                <input
+                    type="date"
+                    id="endDate"
+                    class="sensor-select"
+                    value="{{ available_end|default('', true) }}"
+                    min="{{ available_start|default('', true) }}"
+                    max="{{ available_end|default('', true) }}"
+                >
+            </div>
+
+            <button type="button" id="applyFilter" class="filter-button">
+                Apply Filter
+            </button>
+
+            <button type="button" id="resetFilter" class="reset-button">
+                Reset
+            </button>
+        </div>
+
+        <p id="filterMessage" class="chart-message" role="status" aria-live="polite">
+            Showing {{ total_readings|default(0, true) }} matching records.
+            Available dataset range: {{ available_start }} to {{ available_end }}.
+        </p>
+    </div>
+</section>
+
+<!-- SENSOR OVERVIEW -->
+<section class="section-block">
+    <div class="section-heading">
+        <div>
+            <h2>Sensor Overview</h2>
+            <p>Statistical summary of selected weather measurements.</p>
+        </div>
+    </div>
+
+    <div class="sensor-grid">
+        {% set sensor_items = [
+            ("Temperature (C)", "Temperature (°C)", "°C", "temperature"),
+            ("Pressure (millibars)", "Pressure (millibars)", "millibars", "pressure"),
+            ("Humidity", "Humidity", "", "humidity")
+        ] %}
+
+        {% for key, label, unit, css_name in sensor_items %}
+        <article class="sensor-card">
+            <div class="sensor-card-top">
+                <h3>{{ label }}</h3>
+                <span class="sensor-symbol">
+                    {% if css_name == "temperature" %}
+                        🌡️
+                    {% elif css_name == "pressure" %}
+                        ◉
+                    {% else %}
+                        💧
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="sensor-average">
+                <span id="{{ css_name }}Average">
+                    {% if sensor_stats and sensor_stats.get(key) %}
+                        {{ "%.2f"|format(sensor_stats[key]["mean"]) }}
+                    {% else %}
+                        --
+                    {% endif %}
+                </span>
+                <small>{{ unit }}</small>
+            </div>
+
+            <div class="average-caption">Average reading</div>
+
+            <div class="range-row">
+                <span>
+                    Minimum:
+                    <b id="{{ css_name }}Min">
+                        {% if sensor_stats and sensor_stats.get(key) %}
+                            {{ "%.2f"|format(sensor_stats[key]["min"]) }}
+                        {% else %}
+                            --
+                        {% endif %}
+                    </b>
+                </span>
+
+                <span>
+                    Maximum:
+                    <b id="{{ css_name }}Max">
+                        {% if sensor_stats and sensor_stats.get(key) %}
+                            {{ "%.2f"|format(sensor_stats[key]["max"]) }}
+                        {% else %}
+                            --
+                        {% endif %}
+                    </b>
+                </span>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- SENSOR TREND CHART -->
+<section class="section-block">
+    <div class="section-heading">
+        <div>
+            <h2>Sensor Reading Trends</h2>
+            <p>Historical temperature, pressure and humidity readings.</p>
+        </div>
+        <span class="chart-tag" id="readingCount">LATEST 100 READINGS</span>
+    </div>
+
+    <div class="chart-card">
+        <div class="chart-toolbar">
+            <div>
+                <h3>Weather Sensor Trends</h3>
+                <p>Choose a sensor to view its readings over time.</p>
+            </div>
+
+            <select id="sensorSelector" class="sensor-select" aria-label="Select sensor">
+                <option value="temperature">Temperature (°C)</option>
+                <option value="pressure">Pressure (millibars)</option>
+                <option value="humidity">Humidity</option>
+            </select>
+        </div>
+
+        <div class="chart-wrap">
+            <canvas id="sensorTrendChart"></canvas>
+        </div>
+
+        <div id="chartMessage" class="chart-message" role="status" aria-live="polite">
+            Loading sensor trend data...
+        </div>
+    </div>
+</section>
+
+<!-- DETECTION ALGORITHMS -->
+<section class="section-block">
+    <div class="section-heading">
+        <div>
+            <h2>Detection Algorithms</h2>
+            <p>Two unsupervised learning models power SkyGuard.</p>
+        </div>
+    </div>
+
+    <div class="algorithm-grid">
+        <article class="algorithm-card">
+            <h3>🌲 Isolation Forest</h3>
+            <p>
+                Identifies unusual sensor observations by isolating
+                anomalies using random partitioning.
+            </p>
+            <strong>Unsupervised Learning</strong>
+        </article>
+
+        <article class="algorithm-card">
+            <h3>📊 Local Outlier Factor</h3>
+            <p>
+                Detects unusual readings by comparing local data-point
+                density with neighboring observations.
+            </p>
+            <strong>Density-Based Detection</strong>
+        </article>
+    </div>
+</section>
+
+<!-- RECENT SENSOR RECORDS -->
+<section class="section-block">
+    <div class="section-heading">
+        <div>
+            <h2>Recent Sensor Records</h2>
+            <p>Latest available weather station measurements.</p>
+        </div>
+
+        <a class="text-link" href="{{ url_for('sensor_data') }}">
+            View All Records →
+        </a>
+    </div>
+
+    <div class="table-card">
+        {% if recent_records %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        {% for column in recent_columns %}
+                            <th>{{ column }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in recent_records %}
+                    <tr>
+                        {% for column in recent_columns %}
+                            <td>{{ record.get(column, "") }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">No sensor records found.</div>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    "use strict";
+
+    const state = {
+        chart: null,
+        payload: null,
+        loading: false
+    };
+
+    const elements = {
+        start: document.getElementById("startDate"),
+        end: document.getElementById("endDate"),
+        apply: document.getElementById("applyFilter"),
+        reset: document.getElementById("resetFilter"),
+        selector: document.getElementById("sensorSelector"),
+        canvas: document.getElementById("sensorTrendChart"),
+        filterMessage: document.getElementById("filterMessage"),
+        chartMessage: document.getElementById("chartMessage"),
+        readingCount: document.getElementById("readingCount"),
+        total: document.getElementById("totalReadings")
+    };
+
+    const sensorConfig = {
+        temperature: {
+            label: "Temperature (°C)",
+            color: "#3478f6",
+            background: "rgba(52, 120, 246, 0.12)"
+        },
+        pressure: {
+            label: "Pressure (millibars)",
+            color: "#16a085",
+            background: "rgba(22, 160, 133, 0.12)"
+        },
+        humidity: {
+            label: "Humidity",
+            color: "#8b5cf6",
+            background: "rgba(139, 92, 246, 0.12)"
+        }
+    };
+
+    function showMessage(element, message) {
+        if (element) element.textContent = message;
+    }
+
+    function destroyChart() {
+        if (state.chart) {
+            state.chart.destroy();
+            state.chart = null;
+        }
+    }
+
+    function updateSensorStats(stats) {
+        const fields = {
+            temperature: "Temperature (C)",
+            pressure: "Pressure (millibars)",
+            humidity: "Humidity"
+        };
+
+        Object.entries(fields).forEach(([sensor, column]) => {
+            const values = stats && stats[column] ? stats[column] : null;
+
+            const average = document.getElementById(sensor + "Average");
+            const minimum = document.getElementById(sensor + "Min");
+            const maximum = document.getElementById(sensor + "Max");
+
+            if (!average || !minimum || !maximum) return;
+
+            if (values) {
+                average.textContent = formatNumber(values.mean);
+                minimum.textContent = formatNumber(values.min);
+                maximum.textContent = formatNumber(values.max);
+            } else {
+                average.textContent = "--";
+                minimum.textContent = "--";
+                maximum.textContent = "--";
+            }
+        });
+    }
+
+    function formatNumber(value) {
+        const number = Number(value);
+        return Number.isFinite(number) ? number.toFixed(2) : "--";
+    }
+
+    function renderChart(sensor) {
+        if (!elements.canvas) {
+            showMessage(elements.chartMessage, "Chart canvas was not found.");
+            return;
+        }
+
+        if (typeof Chart === "undefined") {
+            showMessage(
+                elements.chartMessage,
+                "Chart.js did not load. Check your internet connection and refresh."
+            );
+            return;
+        }
+
+        const config = sensorConfig[sensor];
+        const payload = state.payload;
+
+        if (!config || !payload || !Array.isArray(payload.labels) ||
+            payload.labels.length === 0) {
+            destroyChart();
+            showMessage(elements.chartMessage, "No chart readings are available.");
+            return;
+        }
+
+        const values = payload[sensor];
+
+        if (!Array.isArray(values) || values.length === 0) {
+            destroyChart();
+            showMessage(elements.chartMessage, "No values are available for this sensor.");
+            return;
+        }
+
+        destroyChart();
+        showMessage(elements.chartMessage, "");
+
+        state.chart = new Chart(elements.canvas.getContext("2d"), {
+            type: "line",
+            data: {
+                labels: payload.labels,
+                datasets: [{
+                    label: config.label,
+                    data: values,
+                    borderColor: config.color,
+                    backgroundColor: config.background,
+                    borderWidth: 2.5,
+                    pointRadius: 1.5,
+                    pointHoverRadius: 5,
+                    fill: true,
+                    tension: 0.3,
+                    spanGaps: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    intersect: false,
+                    mode: "index"
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: "top",
+                        align: "end",
+                        labels: {
+                            usePointStyle: true,
+                            boxWidth: 8,
+                            padding: 18
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: context =>
+                                `${config.label}: ${context.parsed.y ?? "--"}`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            maxTicksLimit: 9,
+                            maxRotation: 0,
+                            autoSkip: true
+                        }
+                    },
+                    y: {
+                        beginAtZero: false,
+                        grid: { color: "#edf1f7" }
+                    }
+                }
+            }
+        });
+    }
+
+    async function loadTrendData() {
+        if (state.loading) return;
+
+        const start = elements.start ? elements.start.value : "";
+        const end = elements.end ? elements.end.value : "";
+
+        if (start && end && start > end) {
+            showMessage(
+                elements.filterMessage,
+                "Start date cannot be later than end date."
+            );
+            return;
+        }
+
+        state.loading = true;
+
+        if (elements.apply) {
+            elements.apply.disabled = true;
+            elements.apply.textContent = "Loading...";
+        }
+
+        showMessage(elements.filterMessage, "Loading sensor readings...");
+        showMessage(elements.chartMessage, "Preparing sensor trend chart...");
+
+        try {
+            const params = new URLSearchParams();
+
+            if (start) params.set("start_date", start);
+            if (end) params.set("end_date", end);
+
+            const response = await fetch(
+                `/sensor-trend-data?${params.toString()}`,
+                {
+                    method: "GET",
+                    headers: { "Accept": "application/json" },
+                    cache: "no-store"
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || data.success === false) {
+                throw new Error(data.error || `Server returned ${response.status}`);
+            }
+
+            state.payload = data;
+
+            const total = Number(data.total || 0);
+
+            if (elements.total) {
+                elements.total.textContent = total.toLocaleString("en-IN");
+            }
+
+            if (elements.readingCount) {
+                elements.readingCount.textContent =
+                    `DISPLAYING ${data.chart_count || data.labels?.length || 0} OF ${total.toLocaleString("en-IN")} READINGS`;
+            }
+
+            updateSensorStats(data.stats || {});
+
+            if (data.empty || !Array.isArray(data.labels) || data.labels.length === 0) {
+                destroyChart();
+                showMessage(
+                    elements.filterMessage,
+                    data.message || "No records found for the selected date range."
+                );
+                showMessage(elements.chartMessage, "No graph data is available for this date range.");
+                return;
+            }
+
+            showMessage(
+                elements.filterMessage,
+                `Showing ${total.toLocaleString("en-IN")} matching records. Available dataset range: ${data.available_start || ""} to ${data.available_end || ""}.`
+            );
+
+            renderChart(elements.selector ? elements.selector.value : "temperature");
+
+        } catch (error) {
+            console.error("SkyGuard trend loading error:", error);
+            destroyChart();
+
+            showMessage(
+                elements.filterMessage,
+                `Could not load sensor data: ${error.message}`
+            );
+
+            showMessage(
+                elements.chartMessage,
+                "Chart could not be loaded. Check the Flask terminal and browser console."
+            );
+        } finally {
+            state.loading = false;
+
+            if (elements.apply) {
+                elements.apply.disabled = false;
+                elements.apply.textContent = "Apply Filter";
+            }
+        }
+    }
+
+    function resetDateFilter() {
+        if (elements.start) {
+            elements.start.value = elements.start.min || "";
+        }
+
+        if (elements.end) {
+            elements.end.value = elements.end.max || "";
+        }
+
+        loadTrendData();
+    }
+
+    if (elements.apply) {
+        elements.apply.addEventListener("click", loadTrendData);
+    }
+
+    if (elements.reset) {
+        elements.reset.addEventListener("click", resetDateFilter);
+    }
+
+    if (elements.selector) {
+        elements.selector.addEventListener("change", () => {
+            renderChart(elements.selector.value);
+        });
+    }
+
+    // Load the initial chart when the dashboard opens.
+    loadTrendData();
+
+})();
+</script>
+{% endblock %}

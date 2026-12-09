@@ -1,0 +1,329 @@
+
+{% extends "base.html" %}
+
+{% block title %}Model Performance | SkyGuard{% endblock %}
+{% block breadcrumb %}Model Performance{% endblock %}
+{% block page_heading %}Model Evaluation & Analysis{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>📊 Model Performance</h1>
+    <p>
+        Evaluate, analyze and compare the performance
+        of SkyGuard anomaly detection algorithms.
+    </p>
+</div>
+
+<!-- PERFORMANCE SUMMARY -->
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <span class="stat-label">Detection Algorithms</span>
+        <div class="stat-value">02</div>
+        <div class="stat-note">Isolation Forest and LOF</div>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Evaluation Dataset</span>
+        <div class="stat-value" style="font-size:23px;">
+            Weather
+        </div>
+        <div class="stat-note">Weather station sensor data</div>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Evaluation Records</span>
+        <div class="stat-value">
+            {{ evaluation|length }}
+        </div>
+        <div class="stat-note">Available evaluation rows</div>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Comparison Records</span>
+        <div class="stat-value">
+            {{ comparison|length }}
+        </div>
+        <div class="stat-note">Available comparison rows</div>
+    </div>
+
+</div>
+
+<!-- MODEL OVERVIEW -->
+<div class="card" style="margin-bottom:24px;">
+
+    <h2 class="card-title">Machine Learning Models</h2>
+    <p class="card-subtitle">
+        SkyGuard uses two unsupervised machine learning
+        algorithms to identify unusual sensor observations.
+    </p>
+
+    <div class="content-grid">
+
+        <div class="algorithm-info">
+            <h3>🌲 Isolation Forest</h3>
+
+            <p>
+                Isolation Forest is an ensemble-based anomaly
+                detection algorithm. It isolates observations
+                using random feature selection and partitioning.
+                Unusual observations generally require fewer
+                splits to become isolated.
+            </p>
+
+            <span class="badge badge-info">
+                Tree-Based Detection
+            </span>
+        </div>
+
+        <div class="algorithm-info">
+            <h3>📍 Local Outlier Factor</h3>
+
+            <p>
+                Local Outlier Factor detects unusual observations
+                by comparing the local density of a data point
+                with the density of its nearest neighbors.
+            </p>
+
+            <span class="badge badge-info">
+                Density-Based Detection
+            </span>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- EVALUATION RESULTS -->
+<div class="card" style="margin-bottom:24px;">
+
+    <h2 class="card-title">Model Evaluation Results</h2>
+
+    <p class="card-subtitle">
+        Performance metrics generated during model evaluation.
+    </p>
+
+    {% if evaluation %}
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    {% for column in columns %}
+                    <th>{{ column|replace("_", " ") }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for record in evaluation %}
+                <tr>
+
+                    {% for column in columns %}
+                    <td>
+
+                        {% set value = record[column] %}
+
+                        {% if value is number %}
+                            {% if value >= 0 and value <= 1
+                                  and column|lower in
+                                  ['accuracy', 'precision', 'recall',
+                                   'f1 score', 'f1_score', 'f1-score'] %}
+                                {{ "%.4f"|format(value) }}
+                            {% else %}
+                                {{ "%.4f"|format(value) }}
+                            {% endif %}
+                        {% else %}
+                            {{ value }}
+                        {% endif %}
+
+                    </td>
+                    {% endfor %}
+
+                </tr>
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="notice-panel">
+        <strong>Evaluation data unavailable</strong>
+        <p>
+            No evaluation records were found.
+            Check the evaluation CSV files inside the outputs folder.
+        </p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+<!-- COMPARISON DATA -->
+{% if comparison %}
+
+<div class="card" style="margin-bottom:24px;">
+
+    <h2 class="card-title">Model Comparison Results</h2>
+
+    <p class="card-subtitle">
+        Comparison data available from the model evaluation pipeline.
+    </p>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    {% for column in comparison_columns %}
+                    <th>{{ column|replace("_", " ") }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for record in comparison %}
+                <tr>
+                    {% for column in comparison_columns %}
+                    <td>
+                        {% set value = record[column] %}
+
+                        {% if value is number %}
+                            {{ "%.4f"|format(value) }}
+                        {% else %}
+                            {{ value }}
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<!-- MODEL COMPARISON CHART -->
+<div class="card" style="margin-bottom:24px;">
+
+    <h2 class="card-title">Model Performance Comparison</h2>
+
+    <p class="card-subtitle">
+        Visual comparison of the performance metrics
+        for the two anomaly detection algorithms.
+    </p>
+
+    {% if comparison_image %}
+
+    <div class="performance-image">
+        <img
+            src="{{ comparison_image }}"
+            alt="SkyGuard model performance comparison"
+            loading="lazy"
+        >
+    </div>
+
+    {% else %}
+
+    <div class="notice-panel">
+        Model comparison visualization is not available.
+        Check outputs/SkyGuard_Model_Comparison.png.
+    </div>
+
+    {% endif %}
+
+</div>
+
+<!-- CONFUSION MATRIX -->
+<div class="card" style="margin-bottom:24px;">
+
+    <h2 class="card-title">Confusion Matrix Analysis</h2>
+
+    <p class="card-subtitle">
+        Visual representation of actual versus predicted
+        classifications for each model.
+    </p>
+
+    {% if confusion_image %}
+
+    <div class="performance-image">
+        <img
+            src="{{ confusion_image }}"
+            alt="SkyGuard confusion matrix analysis"
+            loading="lazy"
+        >
+    </div>
+
+    {% else %}
+
+    <div class="notice-panel">
+        Confusion matrix visualization is not available.
+        Check outputs/SkyGuard_Confusion_Matrices.png.
+    </div>
+
+    {% endif %}
+
+</div>
+
+<!-- METRIC EXPLANATIONS -->
+<div class="card">
+
+    <h2 class="card-title">Understanding Model Performance</h2>
+
+    <p class="card-subtitle">
+        Key evaluation metrics used to interpret
+        anomaly detection performance.
+    </p>
+
+    <div class="content-grid">
+
+        <div>
+            <h3>Accuracy</h3>
+            <p>
+                Measures the proportion of all observations
+                correctly classified by the model.
+            </p>
+        </div>
+
+        <div>
+            <h3>Precision</h3>
+            <p>
+                Measures how many observations predicted
+                as anomalies were actually anomalies.
+            </p>
+        </div>
+
+        <div>
+            <h3>Recall</h3>
+            <p>
+                Measures how many actual anomalous
+                observations were successfully detected.
+            </p>
+        </div>
+
+        <div>
+            <h3>F1 Score</h3>
+            <p>
+                Combines precision and recall using
+                their harmonic mean.
+            </p>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

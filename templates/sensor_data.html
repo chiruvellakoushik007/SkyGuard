@@ -1,0 +1,142 @@
+
+{% extends "base.html" %}
+
+{% block title %}Sensor Data | SkyGuard{% endblock %}
+{% block breadcrumb %}Sensor Data{% endblock %}
+{% block page_heading %}Weather Sensor Data{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+    <div>
+        <h1>Sensor Data</h1>
+        <p>Monitor and explore weather station readings.</p>
+    </div>
+
+    <span class="algorithm-tag">LIVE DATASET</span>
+</div>
+
+
+<!-- STATISTICS -->
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-label">Total Readings</div>
+
+        <div class="stat-value">
+            {{ "{:,}".format(total_records|default(0, true)|int) }}
+        </div>
+
+        <p>Total processed sensor records</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Displayed Records</div>
+
+        <div class="stat-value">
+            {{ records|length }}
+        </div>
+
+        <p>Currently displayed sensor records</p>
+    </div>
+
+</div>
+
+
+<!-- SENSOR DATA TABLE -->
+<div class="data-card">
+
+    <div class="table-header">
+
+        <div>
+            <h2>Weather Sensor Records</h2>
+            <p>Explore temperature, pressure and humidity measurements.</p>
+        </div>
+
+        <!-- SEARCH FORM -->
+        <form method="GET"
+              action="{{ url_for('sensor_data') }}"
+              class="search-form">
+
+            <input
+                type="text"
+                name="search"
+                placeholder="Search sensor data..."
+                value="{{ search_query|default('', true) }}"
+                aria-label="Search sensor data"
+            >
+
+            <button type="submit">Search</button>
+
+            {% if search_query %}
+                <a class="clear-search"
+                   href="{{ url_for('sensor_data') }}">
+                    Clear
+                </a>
+            {% endif %}
+
+        </form>
+
+    </div>
+
+
+    <!-- TABLE -->
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    {% for column in columns %}
+                        <th>{{ column }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for record in records %}
+
+                    <tr>
+                        {% for column in columns %}
+                            <td>{{ record.get(column, "") }}</td>
+                        {% endfor %}
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="{{ columns|length if columns else 1 }}"
+                            class="empty-table-cell">
+                            No sensor records found.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- TABLE FOOTER -->
+    <div class="table-footer">
+
+        <p>
+            Showing <strong>{{ records|length }}</strong> records
+
+            {% if search_query %}
+                matching <strong>"{{ search_query }}"</strong>
+            {% else %}
+                out of <strong>{{ total_records }}</strong> total readings
+            {% endif %}
+        </p>
+
+    </div>
+
+</div>
+
+{% endblock %}
